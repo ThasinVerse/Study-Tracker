@@ -124,6 +124,7 @@ const hm=m=>{m=Math.round(m);return Math.floor(m/60)+'h '+p2(m%60)+'m'};
 const hh=m=>(m/60).toFixed(2);
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
 let sel=ymd(new Date());
+let calcFor=sel;
 let vy=+sel.slice(0,4),vm=+sel.slice(5,7)-1;
 
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)}
@@ -184,10 +185,10 @@ function render(){
 function drawAll(){draw($('mCv'),$('mTip'),monthPts(vy,vm),true);draw($('yCv'),$('yTip'),yearPts(vy),false)}
 
 function calc(){
-  const y=+sel.slice(0,4),m=+sel.slice(5,7)-1;
+  const y=+calcFor.slice(0,4),m=+calcFor.slice(5,7)-1;
   const mp=monthPts(y,m),mt=mp.reduce((a,p)=>a+p.v,0),yt=yearPts(y).reduce((a,p)=>a+p.v,0);
   const studied=mp.filter(p=>p.v>0).length;
-  const items=[['এই দিন',hm(dayMin(sel))],[MON[m]+' মোট',mt.toFixed(2)+' h'],[MON[m]+' গড় (দিন/'+mp.length+')',(mt/mp.length).toFixed(2)+' h'],['পড়েছ',studied+' দিন'],['বছরে মোট',yt.toFixed(2)+' h']];
+  const items=[['দিন: '+calcFor,hm(dayMin(calcFor))],[MON[m]+' মোট',mt.toFixed(2)+' h'],[MON[m]+' গড় (দিন/'+mp.length+')',(mt/mp.length).toFixed(2)+' h'],['পড়েছ',studied+' দিন'],['বছরে মোট',yt.toFixed(2)+' h']];
   $('calcGrid').innerHTML=items.map(i=>`<div>${i[0]}<b>${i[1]}</b></div>`).join('');
   $('calc').style.display='block';
 }
@@ -206,7 +207,12 @@ $('addBtn').onclick=add;
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b)delEntry(+b.dataset.i)};
 $('date').onchange=e=>{if(!e.target.value)return;sel=e.target.value;vy=+sel.slice(0,4);vm=+sel.slice(5,7)-1;render()};
 $('name').oninput=e=>{db.name=e.target.value;save()};
-$('calcBtn').onclick=calc;
+$('calcBtn').onclick=()=>{
+  calcFor=sel;calc();
+  const d=new Date(sel+'T00:00:00');d.setDate(d.getDate()+1);
+  sel=ymd(d);vy=d.getFullYear();vm=d.getMonth();
+  render();toast('তারিখ '+sel+' এ গেল');
+};
 $('prevM').onclick=()=>{vm--;if(vm<0){vm=11;vy--}render()};
 $('nextM').onclick=()=>{vm++;if(vm>11){vm=0;vy++}render()};
 $('copyBtn').onclick=()=>{const t=exportJSON();$('json').value=t;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('কপি হয়েছে'),()=>{$('json').select();document.execCommand('copy');toast('কপি হয়েছে')})};
