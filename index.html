@@ -29,6 +29,7 @@ button.pri{background:var(--gold);color:#000;border-color:var(--gold);font-weigh
 button.pri:hover{background:#ffe44d}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #minIn{width:130px;font-size:18px}
+.dn{font-size:22px;padding:6px 16px;line-height:1}
 .big{font-size:22px;font-weight:700;color:var(--gold)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:30px}
 .chip{background:#2a2a2a;border:1px solid #4a4a4a;border-radius:99px;padding:2px 4px 2px 12px;display:flex;gap:6px;align-items:center}
@@ -60,7 +61,7 @@ textarea{width:100%;height:110px;font:12px monospace;margin:8px 0}
 <section class="card">
   <h2>মিনিট যোগ করো</h2>
   <div class="row">
-    <input type="date" id="date" aria-label="তারিখ">
+    <button id="prevD" aria-label="আগের দিন" class="dn">‹</button><input type="date" id="date" aria-label="তারিখ"><button id="nextD" aria-label="পরের দিন" class="dn">›</button>
     <input id="minIn" inputmode="decimal" placeholder="মিনিট" autocomplete="off">
     <button class="pri" id="addBtn" title="Enter বা , চাপলেও হবে">, যোগ করো</button>
     <button id="calcBtn">হিসাব দেখো</button>
@@ -84,7 +85,8 @@ textarea{width:100%;height:110px;font:12px monospace;margin:8px 0}
   <div class="wrap"><canvas id="mCv"></canvas><div class="tip" id="mTip"></div></div>
   <div class="stats">
     <div><span class="mute">Total hours</span><b id="mTotal"></b></div>
-    <div><span class="mute">Average</span><b id="mAvg"></b></div>
+    <div><span class="mute">এখন পর্যন্ত গড় <span id="mInstN"></span></span><b id="mInst"></b></div>
+    <div><span class="mute">Average (পুরো মাস)</span><b id="mAvg"></b></div>
     <div><span class="mute">সেরা দিন</span><b id="mBest"></b></div>
   </div>
 </section>
@@ -171,6 +173,9 @@ function render(){
   // month
   const mp=monthPts(vy,vm),mt=mp.reduce((a,p)=>a+p.v,0),best=mp.reduce((a,p)=>p.v>a.v?p:a,{v:0,l:'-'});
   $('mTitle').textContent=MON[vm].toUpperCase()+' '+vy+' STUDY HOURS';
+  let lastD=0;mp.forEach((p,i)=>{if(p.v>0)lastD=i+1});
+  $('mInst').textContent=lastD?(mt/lastD).toFixed(2):'-';
+  $('mInstN').textContent=lastD?'(÷'+lastD+' দিন)':'';
   $('mTotal').textContent=mt.toFixed(2);$('mAvg').textContent=(mt/mp.length).toFixed(2);
   $('mBest').textContent=best.v?best.l+' ('+best.v.toFixed(1)+'h)':'-';
   // year
@@ -187,8 +192,9 @@ function drawAll(){draw($('mCv'),$('mTip'),monthPts(vy,vm),true);draw($('yCv'),$
 function calc(){
   const y=+calcFor.slice(0,4),m=+calcFor.slice(5,7)-1;
   const mp=monthPts(y,m),mt=mp.reduce((a,p)=>a+p.v,0),yt=yearPts(y).reduce((a,p)=>a+p.v,0);
+  const dn=+calcFor.slice(8),upto=mp.slice(0,dn).reduce((a,p)=>a+p.v,0);
   const studied=mp.filter(p=>p.v>0).length;
-  const items=[['দিন: '+calcFor,hm(dayMin(calcFor))],[MON[m]+' মোট',mt.toFixed(2)+' h'],[MON[m]+' গড় (দিন/'+mp.length+')',(mt/mp.length).toFixed(2)+' h'],['পড়েছ',studied+' দিন'],['বছরে মোট',yt.toFixed(2)+' h']];
+  const items=[['দিন: '+calcFor,hm(dayMin(calcFor))],[MON[m]+' মোট',mt.toFixed(2)+' h'],['এখন পর্যন্ত গড় (÷'+dn+')',(upto/dn).toFixed(2)+' h'],['মাস শেষের গড় (÷'+mp.length+')',(mt/mp.length).toFixed(2)+' h'],['পড়েছ',studied+' দিন'],['বছরে মোট',yt.toFixed(2)+' h']];
   $('calcGrid').innerHTML=items.map(i=>`<div>${i[0]}<b>${i[1]}</b></div>`).join('');
   $('calc').style.display='block';
 }
@@ -206,6 +212,9 @@ $('minIn').addEventListener('keydown',e=>{if(e.key===','||e.key==='Enter'){e.pre
 $('addBtn').onclick=add;
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b)delEntry(+b.dataset.i)};
 $('date').onchange=e=>{if(!e.target.value)return;sel=e.target.value;vy=+sel.slice(0,4);vm=+sel.slice(5,7)-1;render()};
+function shiftDay(n){const d=new Date(sel+'T00:00:00');d.setDate(d.getDate()+n);sel=ymd(d);vy=d.getFullYear();vm=d.getMonth();render();$('minIn').focus()}
+$('prevD').onclick=()=>shiftDay(-1);
+$('nextD').onclick=()=>shiftDay(1);
 $('name').oninput=e=>{db.name=e.target.value;save()};
 $('calcBtn').onclick=()=>{
   calcFor=sel;calc();
